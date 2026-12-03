@@ -20,7 +20,7 @@ jobs:
         with:
           persist-credentials: false
           submodules: true
-          fetch-depth: 3
+          fetch-depth: 5
       - name: Select the original handlers
         if: matrix.version == 'before'
         run: git restore --source f78bf9831^ -- openlibrary/macros/TypeChanger.html openlibrary/plugins/openlibrary/js/main.js
