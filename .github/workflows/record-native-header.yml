@@ -54,11 +54,10 @@ jobs:
           curl -fsS --retry 45 --retry-all-errors --retry-delay 2 "$OL_BASE_URL/" > /tmp/ol-home.html
           grep -q 'id="header-bar"' /tmp/ol-home.html
           node scripts/record-native-header.cjs ${{ matrix.version }}
-          ffmpeg -hide_banner -loglevel error -i "recording/${{ matrix.version }}.webm" -ss 0.3 -c:v libx264 -crf 19 -pix_fmt yuv420p -movflags +faststart "recording/openlibrary-native-header-${{ matrix.version }}.mp4"
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
           name: header-${{ matrix.version }}
-          path: recording/openlibrary-native-header-${{ matrix.version }}.mp4
+          path: recording/${{ matrix.version }}.webm
       - name: Service logs on failure
         if: failure()
         run: docker compose logs --tail 100
