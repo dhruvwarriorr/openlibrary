@@ -42,7 +42,7 @@ async function main() {
         await expect(title.locator('input')).toHaveValue('Original edition title');
         console.log('Both translation blocks start hidden, follow keyboard and pointer changes, and preserve form data.');
 
-        await page.locator('ol-tabs a[href="#about"]').click();
+        await page.getByRole('tab', { name: 'Work Details' }).click();
         const pages = page.locator('#excerpts-pages');
         const excerpt = page.locator('#excerpts-excerpt');
         const add = page.locator('#repeat-exc');
