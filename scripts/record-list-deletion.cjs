@@ -31,6 +31,7 @@ async function record(version) {
         assert(list.ok(), 'List creation failed: ' + await list.text());
         const { key } = await list.json();
         const page = await context.newPage();
+        page.setDefaultTimeout(10_000);
         const response = await page.goto(key);
         assert.equal(response.status(), 200);
         const subjectRow = page.locator(`#listResults [data-seed-key="${subject}"]`);
@@ -51,7 +52,7 @@ async function record(version) {
         await subjectRemove.click();
         const removeDialog = page.getByRole('alertdialog', { name: 'Remove from this list?' });
         await expect(removeDialog).toBeVisible();
-        const removeButton = removeDialog.getByRole('button', { name: 'Remove', exact: true });
+        const removeButton = page.getByRole('button', { name: 'Remove', exact: true });
         await page.waitForTimeout(1500);
         await removeButton.hover();
         await page.waitForTimeout(500);
@@ -73,7 +74,7 @@ async function record(version) {
         await editionRemove.click();
         const deleteDialog = page.getByRole('alertdialog', { name: 'Delete this list?' });
         await expect(deleteDialog).toBeVisible();
-        await expect(deleteDialog.getByText('This is the last item in the list.')).toBeVisible();
+        await expect(page.locator('ol-dialog').getByText('This is the last item in the list.')).toBeVisible();
         await page.waitForTimeout(2300);
 
         const video = page.video();
