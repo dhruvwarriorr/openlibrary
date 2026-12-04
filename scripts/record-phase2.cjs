@@ -31,7 +31,11 @@ async function reviews(context, page) {
     await expect(dialog).toHaveJSProperty('open', true);
     await pause(page);
     await seed('Sad');
-    const reload = page.waitForResponse(response => response.url().endsWith(endpoint) && response.request().method() === 'GET');
+    await list.evaluate(element => element.addEventListener('contentReload', () => console.log('Review contentReload triggered')));
+    await dialog.evaluate(element => element.addEventListener('ol-after-close', event => {
+        console.log('Review close event:', event.target === element, element.dataset.reloadId);
+    }));
+    const reload = page.waitForResponse(response => new URL(response.url()).pathname.replace(/\/$/, '') === endpoint && response.request().method() === 'GET');
     await dialog.getByRole('button', { name: 'Close', exact: true }).click();
     assert((await reload).ok());
     await expect(list).toContainText('Hopeful');
@@ -138,6 +142,12 @@ async function main() {
         const page = await context.newPage();
         page.setDefaultTimeout(12_000);
         page.on('pageerror', error => console.error(error));
+        page.on('console', message => {
+            if (message.text().startsWith('Review ')) console.log(message.text());
+        });
+        page.on('requestfailed', request => {
+            if (request.url().includes('/observations')) console.log(request.method(), new URL(request.url()).pathname, request.failure()?.errorText);
+        });
         const flows = { reviews, login: loginDemo, signup, 'author-merge': authorMerge, goodreads };
         await flows[scope](context, page);
         const video = page.video();
