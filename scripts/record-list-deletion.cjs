@@ -37,11 +37,13 @@ async function record(version) {
         const subjectRow = page.locator(`#listResults [data-seed-key="${subject}"]`);
         const editionRow = page.locator(`#listResults [data-seed-key="${edition}"]`);
         const count = page.locator('#list-items-count');
+        const sidebarCount = page.locator('.list-overflow a').filter({ hasText: 'List removal demo' }).locator('.li-count');
         const subjectRemove = subjectRow.locator('.listDelete a');
         await expect(subjectRemove).toBeVisible();
         await expect(editionRow).toBeVisible();
         if (version === 'after') {
             await expect(count).toHaveText('2 items');
+            await expect(sidebarCount).toHaveText('2');
         } else {
             await expect(count).toHaveCount(0);
         }
@@ -65,6 +67,7 @@ async function record(version) {
         await expect(subjectRow).toHaveCount(0);
         if (version === 'after') {
             await expect(count).toHaveText('1 item');
+            await expect(sidebarCount).toHaveText('1');
         }
 
         await page.waitForTimeout(1800);

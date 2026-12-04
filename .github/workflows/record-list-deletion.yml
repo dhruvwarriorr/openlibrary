@@ -9,7 +9,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        version: [before, after]
+        version: [after]
     runs-on: ubuntu-latest
     timeout-minutes: 18
     env:
