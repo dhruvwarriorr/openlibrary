@@ -1,6 +1,10 @@
 import { initSignupForm } from '../../../openlibrary/plugins/openlibrary/js/signup';
 
+const fetchMock = vi.fn();
+
 beforeEach(() => {
+    vi.stubGlobal('fetch', fetchMock);
+    fetchMock.mockResolvedValue(new Response('{}'));
     document.body.innerHTML = `
     <form id="signup" name="signup">
       <label for="emailAddr">Email</label>
@@ -21,8 +25,16 @@ beforeEach(() => {
             <option value="" disabled selected>"Select qualifying program"</option>
         </select>
       </div>
+      <span id="userUrl"></span>
+      <div id="pd_programMessage"></div>
+      <button type="submit" name="signup">Sign Up</button>
     </form>
   `;
+});
+
+afterEach(() => {
+    fetchMock.mockReset();
+    vi.unstubAllGlobals();
 });
 
 describe('Email tests', () => {
@@ -239,4 +251,51 @@ describe('Print disability tests', () => {
         checkbox.dispatchEvent(new Event('change', { bubbles: true }));
         expect(selector.classList.contains('hidden')).toBe(false);
     });
+});
+
+test('validates plus-addresses and ignores results for a previous value', async () => {
+    initSignupForm();
+    const previous = Promise.withResolvers();
+    fetchMock.mockReturnValueOnce(previous.promise).mockResolvedValueOnce(new Response('{}'));
+    const email = document.getElementById('emailAddr');
+    email.value = 'old+note@archive.org';
+    email.dispatchEvent(new Event('blur'));
+    expect(fetchMock).toHaveBeenCalledWith('/account/validate?email=old%2Bnote%40archive.org');
+    email.value = 'new@archive.org';
+    email.dispatchEvent(new Event('input'));
+    email.dispatchEvent(new Event('blur'));
+    previous.resolve(new Response(JSON.stringify({ email: 'Old error' })));
+    await new Promise(resolve => setTimeout(resolve, 0));
+    expect(email.classList.contains('invalid')).toBe(false);
+});
+
+test('shows network failures and updates the username preview on input', async () => {
+    initSignupForm();
+    fetchMock.mockRejectedValueOnce(new Error('Network'));
+    const username = document.getElementById('username');
+    username.value = 'new_patron';
+    username.dispatchEvent(new Event('input'));
+    expect(document.getElementById('userUrl').textContent).toBe('new_patron');
+    username.dispatchEvent(new Event('blur'));
+    await vi.waitFor(() => expect(document.getElementById('usernameMessage').textContent).toBe('Something went wrong. Please try again.'));
+});
+
+test('starts reCAPTCHA once and submits through its callback', () => {
+    const execute = vi.fn();
+    vi.stubGlobal('grecaptcha', { execute });
+    const submit = vi.spyOn(HTMLFormElement.prototype, 'submit').mockImplementation(() => {});
+    try {
+        initSignupForm();
+        const form = document.forms.signup;
+        form.dispatchEvent(new Event('submit', { cancelable: true }));
+        form.dispatchEvent(new Event('submit', { cancelable: true }));
+        expect(execute).toHaveBeenCalledTimes(1);
+        expect(form.querySelector('button').textContent).toBe('Loading...');
+        expect(submit).not.toHaveBeenCalled();
+        window.submitCreateAccountForm();
+        expect(submit).toHaveBeenCalledTimes(1);
+    } finally {
+        submit.mockRestore();
+        delete window.submitCreateAccountForm;
+    }
 });
