@@ -33,7 +33,8 @@ async function main() {
 
         async function openRemove(row) {
             await row.locator('.listDelete a').click();
-            await expect(page.getByRole('dialog')).toContainText('This item will be removed from the list.');
+            await expect(page.getByRole('alertdialog', { name: 'Remove from this list?' })).toBeVisible();
+            await expect(page.locator('ol-dialog').getByText('This item will be removed from the list.')).toBeVisible();
         }
         const seedEndpoint = '**' + key + '/seeds.json';
         await page.route(seedEndpoint, route => route.fulfill({ status: 500, json: { error: 'Simulated failure' } }));
@@ -55,7 +56,8 @@ async function main() {
         await expect(count).toHaveAttribute('data-seed-count', '1');
 
         await editionRow.locator('.listDelete a').click();
-        await expect(page.getByRole('dialog')).toContainText('This is the last item in the list.');
+        await expect(page.getByRole('alertdialog', { name: 'Delete this list?' })).toBeVisible();
+        await expect(page.locator('ol-dialog').getByText('This is the last item in the list.')).toBeVisible();
         const lastDelete = page.waitForResponse(resp => resp.url().endsWith(key + '/delete.json') && resp.request().method() === 'POST');
         await page.getByRole('button', { name: 'Delete list', exact: true }).click();
         assert((await lastDelete).ok());
@@ -64,7 +66,8 @@ async function main() {
         const myList = await createList(context.request, 'Whole-list removal verification', [{ key: edition }]);
         await page.goto('/people/openlibrary/lists');
         await page.locator(`#listResults [data-list-key="${myList}"] .listDelete a`).click();
-        await expect(page.getByRole('dialog')).toContainText('This cannot be undone.');
+        await expect(page.getByRole('alertdialog', { name: 'Delete this list?' })).toBeVisible();
+        await expect(page.locator('ol-dialog').getByText('This cannot be undone.')).toBeVisible();
         const deleteList = page.waitForResponse(resp => resp.url().endsWith(myList + '/delete.json') && resp.request().method() === 'POST');
         await page.getByRole('button', { name: 'Delete list', exact: true }).click();
         assert((await deleteList).ok());
