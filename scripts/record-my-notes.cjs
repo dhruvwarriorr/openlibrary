@@ -88,14 +88,16 @@ async function record(version) {
         }
 
         await remove(editionNote);
+        await page.evaluate(() => window.scrollTo(0, 0));
         await expect(rows).toHaveCount(1);
         await expect(textarea).toHaveValue(workText + addition);
         await expect(page.locator('.main-list-item')).toHaveCount(1);
         await page.waitForTimeout(1400);
 
         await remove(workNote);
+        await page.evaluate(() => window.scrollTo(0, 0));
         await expect(rows).toHaveCount(0);
-        await expect(page.getByText('No notes found.', { exact: true })).toBeVisible();
+        await expect(page.getByText('No notes found.', { exact: true })).toBeInViewport();
         await page.waitForTimeout(2200);
 
         const video = page.video();
