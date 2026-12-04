@@ -1,0 +1,51 @@
+name: Verify native list deletion
+on:
+  push:
+    branches: [verify/14831-list-deletion]
+permissions:
+  contents: read
+jobs:
+  list_deletion:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    env:
+      COMPOSE_FILE: compose.yaml:compose.override.yaml:compose.header-ci.yaml
+      OL_BASE_URL: http://127.0.0.1:8080
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          submodules: true
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '24'
+      - run: npm ci --no-audit
+      - name: Build current assets
+        run: npx concurrently --group 'make js' 'make css' 'make components'
+      - run: npx playwright install chromium
+      - name: Start Open Library and run Playwright
+        run: |
+          cat > compose.header-ci.yaml <<'COMPOSE'
+          services:
+            web:
+              volumes:
+                - ./static/build:/openlibrary/static/build:ro
+                - ./vendor:/openlibrary/vendor:ro
+            fast_web:
+              volumes:
+                - ./static/build:/openlibrary/static/build:ro
+                - ./vendor:/openlibrary/vendor:ro
+            infobase:
+              volumes:
+                - ./vendor:/openlibrary/vendor:ro
+            covers:
+              volumes:
+                - ./vendor:/openlibrary/vendor:ro
+          COMPOSE
+          docker compose up -d web fast_web infobase db memcached covers mockservices solr
+          curl -fsS --retry 45 --retry-all-errors --retry-delay 2 "$OL_BASE_URL/" > /tmp/ol-home.html
+          grep -q 'id="header-bar"' /tmp/ol-home.html
+          node scripts/verify-list-deletion.cjs
+      - name: Service logs on failure
+        if: failure()
+        run: docker compose logs --tail 100
