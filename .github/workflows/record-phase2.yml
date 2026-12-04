@@ -9,8 +9,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        scope: [reviews, login, signup, author-merge, goodreads]
-        version: [before, after]
+        scope: [reviews]
+        version: [after]
     runs-on: ubuntu-latest
     timeout-minutes: 18
     env:

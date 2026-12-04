@@ -32,7 +32,7 @@ async function reviews(context, page) {
     await pause(page);
     await seed('Sad');
     const reload = page.waitForResponse(response => response.url().endsWith(endpoint) && response.request().method() === 'GET');
-    await page.keyboard.press('Escape');
+    await dialog.getByRole('button', { name: 'Close', exact: true }).click();
     assert((await reload).ok());
     await expect(list).toContainText('Hopeful');
     await expect(list).toContainText(/sad/i);
@@ -137,6 +137,7 @@ async function main() {
         if (!['login', 'signup'].includes(scope)) await login(context);
         const page = await context.newPage();
         page.setDefaultTimeout(12_000);
+        page.on('pageerror', error => console.error(error));
         const flows = { reviews, login: loginDemo, signup, 'author-merge': authorMerge, goodreads };
         await flows[scope](context, page);
         const video = page.video();
