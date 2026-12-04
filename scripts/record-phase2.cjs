@@ -43,7 +43,8 @@ async function reviews(context, page) {
     await pause(page);
     const deleted = page.waitForResponse(response => response.url().endsWith(endpoint) && response.request().method() === 'DELETE');
     await page.locator('.delete-observations-button').first().click();
-    assert((await deleted).ok());
+    const result = await deleted;
+    assert(result.ok(), `Delete returned ${result.status()}: ${(await result.text()).slice(0, 200)}`);
     await expect(list).toHaveText('No observations for this work.');
     await pause(page, 1800);
 }
