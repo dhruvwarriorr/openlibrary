@@ -36,9 +36,16 @@ async function drag(page, rows, from, to, touchSession) {
     const end = await target.boundingBox();
     assert(start && end);
     const x = Math.round(start.x + start.width / 2);
-    const y1 = Math.round(start.y + start.height / 2);
-    const y2 = Math.round(end.y + end.height * (to < from ? 0.22 : 0.78));
+    let y1 = Math.round(start.y + start.height / 2);
+    let y2 = Math.round(end.y + end.height * (to < from ? 0.22 : 0.78));
     const viewport = await page.evaluate(() => ({ height: innerHeight, width: innerWidth }));
+    const scroll = await page.evaluate(offset => {
+        const initial = window.scrollY;
+        window.scrollBy({ top: offset, behavior: 'instant' });
+        return window.scrollY - initial;
+    }, Math.round((y1 + y2 - viewport.height) / 2));
+    y1 -= scroll;
+    y2 -= scroll;
     console.log('Dragging row', { from, to, touch: Boolean(touchSession), x, y1, y2, viewport });
     assert(y1 > 0 && y1 < viewport.height && y2 > 0 && y2 < viewport.height && x > 0 && x < viewport.width,
         JSON.stringify({ x, y1, y2, viewport }));
