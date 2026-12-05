@@ -28,6 +28,9 @@ async function assertValues(fields, expected) {
 async function drag(page, rows, from, to, touchSession) {
     const source = rows.nth(from).locator('.mia__reorder');
     const target = rows.nth(to);
+    const next = to < from ? target : to + 1 < await rows.count() ? rows.nth(to + 1) : null;
+    const marker = next || target;
+    const markerClass = next ? /mia__drop-before/ : /mia__drop-after/;
     await source.evaluate(element => {
         document.activeElement?.blur();
         element.scrollIntoView({ block: 'center', behavior: 'instant' });
@@ -56,13 +59,13 @@ async function drag(page, rows, from, to, touchSession) {
         for (let step = 1; step <= 8; step++) {
             await send('touchMove', [{ x, y: Math.round(y1 + (y2 - y1) * step / 8) }]);
         }
-        await expect(target).toHaveClass(to < from ? /mia__drop-before/ : /mia__drop-after/);
+        await expect(marker).toHaveClass(markerClass);
         await send('touchEnd');
     } else {
         await page.mouse.move(x, y1);
         await page.mouse.down();
         await page.mouse.move(x, y2, { steps: 8 });
-        await expect(target).toHaveClass(to < from ? /mia__drop-before/ : /mia__drop-after/);
+        await expect(marker).toHaveClass(markerClass);
         await page.mouse.up();
     }
     await expect(page.locator('.mia__dragging, .mia__drop-before, .mia__drop-after')).toHaveCount(0);
