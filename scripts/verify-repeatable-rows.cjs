@@ -50,7 +50,8 @@ async function main() {
         await page.getByRole('tab', { name: 'Work Details' }).click();
         await page.locator('#excerpts-pages').fill('12');
         await page.locator('#excerpts-excerpt').fill('A test passage.');
-        await page.locator('#excerpts-comment').fill('A test note.');
+        await page.locator('ol-markdown-editor[target-id="excerpts-comment"] [contenteditable="true"]').fill('A test note.');
+        await expect(page.locator('#excerpts-comment')).toHaveValue('A test note.');
         await page.locator('#repeat-exc').click();
         const excerpt = page.locator('#excerpts-display .repeat-item').filter({ hasText: 'A test passage.' });
         await expect(excerpt).toContainText('From page 12.');
