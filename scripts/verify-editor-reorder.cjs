@@ -86,6 +86,7 @@ async function main() {
             return route.fulfill({ json: replies[url.pathname].filter(record => record.name.toLowerCase().includes(term)) });
         });
         const page = await context.newPage();
+        page.setDefaultTimeout(10000);
         const touch = await context.newCDPSession(page);
         const editionUrl = '/books/OL23269118M?m=edit';
         await go(page, editionUrl);
@@ -94,7 +95,7 @@ async function main() {
         const workTab = page.getByRole('tab', { name: 'Work Details' });
         await editionTab.click();
         const languageName = index => edit.locator(`[name="languages--${index}"]`);
-        const languages = edit.locator('.multi-input-autocomplete--language').filter({ has: languageName(0) });
+        const languages = edit.locator('.multi-input-autocomplete--language').filter({ has: page.locator('[name="languages--0"]') });
         await choose(page, languageName(0), 'English');
         await languages.locator('.mia__add').click();
         await choose(page, languageName(1), 'French');
