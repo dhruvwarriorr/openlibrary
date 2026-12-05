@@ -41,10 +41,11 @@ async function main() {
         const [classificationValue] = await classification.selectOption({ index: 1 });
         const classificationLabel = await classification.locator('option:checked').getAttribute('data-full-label');
         await page.locator('#classification-value').fill('QA123.TEST');
+        const editUrl = page.url();
         await page.locator('#classification-value').press('Enter');
         const classificationRow = page.locator('#classifications-display .repeat-item').filter({ hasText: 'QA123.TEST' });
         await expect(classificationRow.locator('strong')).toHaveText(classificationLabel);
-        assert.match(page.url(), /books\/OL23269118M\?m=edit/);
+        assert.equal(page.url(), editUrl);
 
         await page.getByRole('tab', { name: 'Work Details' }).click();
         await page.locator('#excerpts-pages').fill('12');
