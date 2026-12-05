@@ -28,7 +28,10 @@ async function assertValues(fields, expected) {
 async function drag(page, rows, from, to, touchSession) {
     const source = rows.nth(from).locator('.mia__reorder');
     const target = rows.nth(to);
-    await source.evaluate(element => element.scrollIntoView({ block: 'center' }));
+    await source.evaluate(element => {
+        document.activeElement?.blur();
+        element.scrollIntoView({ block: 'center', behavior: 'instant' });
+    });
     const start = await source.boundingBox();
     const end = await target.boundingBox();
     assert(start && end);
@@ -36,6 +39,7 @@ async function drag(page, rows, from, to, touchSession) {
     const y1 = Math.round(start.y + start.height / 2);
     const y2 = Math.round(end.y + end.height * (to < from ? 0.22 : 0.78));
     const viewport = await page.evaluate(() => ({ height: innerHeight, width: innerWidth }));
+    console.log('Dragging row', { from, to, touch: Boolean(touchSession), x, y1, y2, viewport });
     assert(y1 > 0 && y1 < viewport.height && y2 > 0 && y2 < viewport.height && x > 0 && x < viewport.width,
         JSON.stringify({ x, y1, y2, viewport }));
     if (touchSession) {
