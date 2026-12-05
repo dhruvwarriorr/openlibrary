@@ -190,17 +190,19 @@ async function main() {
         await add.locator('#title').fill('Book ordering browser test');
         await add.locator('#publisher').fill('Example Publisher');
         await add.locator('#publish_date').fill('2020');
-        await page.route('**/books/add', route => route.request().method() === 'POST' ? route.fulfill({status: 204}) : route.continue());
         const [request] = await Promise.all([
             page.waitForRequest(req => req.method() === 'POST' && new URL(req.url()).pathname === '/books/add'),
-            add.locator('button[name="_save"]').click()
+            save(page, add, add.locator('button[name="_save"]'))
         ]);
         const fields = new URLSearchParams(request.postData());
         assert.equal(fields.get('author_names--0'), 'Second Add Book Author');
         assert.equal(fields.get('author_names--1'), 'First Add Book Author');
         assert.equal(fields.get('authors--0--author--key'), '__new__');
         assert.equal(fields.get('authors--1--author--key'), '__new__');
-        console.log('Add a Book submitted its authors in the touch-dragged order.');
+        assert.equal(new URL(page.url()).searchParams.get('mode'), 'add-work');
+        await workTab.click();
+        await assertValues(authorInputs, ['Second Add Book Author', 'First Add Book Author']);
+        console.log('Add a Book submitted and saved its authors in the touch-dragged order.');
     } finally {
         await browser.close();
     }
