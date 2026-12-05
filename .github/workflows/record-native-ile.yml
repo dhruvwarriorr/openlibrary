@@ -20,7 +20,7 @@ jobs:
         with:
           persist-credentials: false
           submodules: true
-          fetch-depth: 5
+          fetch-depth: 16
       - name: Use the upstream editor for the before recording
         if: matrix.build == 'before'
         run: git restore --source=4475efbadf3c56b8064ffa6107288ec72cc98b33 --staged --worktree -- openlibrary static tests
