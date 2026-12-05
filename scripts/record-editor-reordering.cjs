@@ -47,6 +47,8 @@ async function main() {
         const url = listPath + '/edit';
         const response = await page.goto(url, { waitUntil: 'domcontentloaded' });
         assert.equal(response.status(), 200);
+        const editPath = new URL(page.url()).pathname;
+        assert(editPath.endsWith('/edit'));
         const list = page.locator('#list-edit');
         const rows = list.locator('.mia__input');
         await expectOrder(list, records);
@@ -84,11 +86,11 @@ async function main() {
         await expectOrder(list, expected);
         await page.waitForTimeout(550);
         await Promise.all([
-            page.waitForURL(result => result.pathname === listPath, { waitUntil: 'domcontentloaded' }),
+            page.waitForURL(result => result.pathname === editPath.slice(0, -'/edit'.length), { waitUntil: 'domcontentloaded' }),
             list.locator('button[name="_save"]').click()
         ]);
         await page.waitForTimeout(575);
-        const reopened = await page.goto(url, { waitUntil: 'domcontentloaded' });
+        const reopened = await page.goto(editPath, { waitUntil: 'domcontentloaded' });
         assert.equal(reopened.status(), 200);
         await expectOrder(list, expected);
         await rows.first().evaluate(element => element.scrollIntoView({ block: 'center', behavior: 'instant' }));
