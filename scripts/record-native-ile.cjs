@@ -21,7 +21,7 @@ function editions(page) {
 
 async function turnPage(page, number) {
     const pagination = page.locator('#editions-pagination ol-pagination');
-    await pagination.locator('.pagination-item').getByText(String(number), { exact: true }).click();
+    await pagination.getByRole('button', { name: `Go to page ${number}`, exact: true }).click();
     await expect(pagination).toHaveAttribute('current-page', String(number));
 }
 
@@ -86,7 +86,7 @@ async function main() {
         const contextCover = rows.first().locator('.cover a');
         await expect(contextCover).toHaveAttribute('href', /OL2407849M/);
         const alreadySelected = ids.includes('OL2407849M');
-        await expect(rows.first()).toHaveAttribute('draggable', String(alreadySelected));
+        await expect(rows.first()).toHaveJSProperty('draggable', alreadySelected);
         if (!alreadySelected) await rows.first().locator('.published').click();
         const expectedIds = alreadySelected ? ids : [...ids, 'OL2407849M'];
         await expect.poll(() => editions(page)).toEqual(expectedIds);
@@ -133,7 +133,7 @@ async function main() {
         console.log(build + ' recording saved.');
 
         if (build === 'after') {
-            const check = await browser.newContext({ baseURL, storageState: await context.storageState().catch(() => undefined) });
+            const check = await browser.newContext({ baseURL });
             const fresh = await check.request.post('/account/login', {
                 form: { username: 'openlibrary@example.com', password: 'openlibrary' }, maxRedirects: 0
             });

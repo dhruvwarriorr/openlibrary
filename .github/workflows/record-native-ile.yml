@@ -26,7 +26,7 @@ jobs:
         run: git restore --source=4475efbadf3c56b8064ffa6107288ec72cc98b33 --staged --worktree -- openlibrary static tests
       - name: Verify the editor sources
         env:
-          EDITOR_REVISION: ${{ matrix.build == 'before' && '4475efbadf3c56b8064ffa6107288ec72cc98b33' || 'd1288a9dd9c9db206f4405b39c35c8104e02fb2c' }}
+          EDITOR_REVISION: ${{ matrix.build == 'before' && '4475efbadf3c56b8064ffa6107288ec72cc98b33' || '92d01e7667dffe2d3621e1f85467cd0eaa22df91' }}
         run: git diff --exit-code "$EDITOR_REVISION" -- openlibrary static tests
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
@@ -59,7 +59,7 @@ jobs:
           grep -q 'id="header-bar"' /tmp/ol-home.html
           node scripts/record-native-ile.cjs "${{ matrix.build }}"
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
-        if: success()
+        if: ${{ !cancelled() }}
         with:
           name: native-ile-${{ matrix.build }}
           path: recording/${{ matrix.build }}.webm
