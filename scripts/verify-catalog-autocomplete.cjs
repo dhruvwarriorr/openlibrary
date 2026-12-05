@@ -32,6 +32,11 @@ async function main() {
         });
         assert.equal(login.status(), 303);
         assert(!login.headers().location.includes('/account/login'));
+        // The seeded admin is not a member of the distinct librarian group.
+        const group = await context.request.post('/api/save_many', {
+            data: [{ key: '/usergroup/librarians', type: { key: '/type/usergroup' }, members: [{ key: '/people/openlibrary' }] }]
+        });
+        assert(group.ok(), `Could not seed the local librarian group: ${group.status()}`);
         const page = await context.newPage();
         const editionUrl = '/books/OL23269118M?m=edit';
         await go(page, editionUrl);
@@ -60,6 +65,7 @@ async function main() {
         await expect(form.locator('[name="edition--languages--0--key"]')).toHaveValue('/languages/fre');
         await expect(form.locator('[name="edition--translated_from--0--key"]')).toHaveValue('/languages/fre');
         const workField = form.locator('[name="works--0"]');
+        await expect(form.locator('.multi-input-autocomplete--works')).toHaveAttribute('data-config', /"addnew":\s*true/);
         const parent = form.locator('[name="edition--works--0--key"]');
         await select(page, workField, 'alice', '-- Move to a new work');
         await expect(parent).toHaveValue('__new__');
