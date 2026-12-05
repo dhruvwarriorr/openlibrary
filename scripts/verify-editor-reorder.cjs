@@ -10,11 +10,12 @@ const fixtureWorks = [
 ].map(work => ({ ...work, title: work.name, full_title: work.name, author_name: [], edition_count: 1 }));
 
 async function go(page, url) {
-    const response = await page.goto(url, { waitUntil: 'networkidle' });
+    const response = await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 30000 });
     assert.equal(response.status(), 200);
 }
 
 async function choose(page, field, value) {
+    await expect(field).toHaveAttribute('role', 'combobox');
     await field.fill(value);
     await page.getByRole('option', { name: value, exact: true }).click();
     await expect(field).toHaveValue(value);
@@ -67,7 +68,7 @@ async function main() {
     const browser = await chromium.launch();
     try {
         const context = await browser.newContext({ ...devices['iPhone 13'], defaultBrowserType: 'chromium', baseURL });
-        await context.route('https://archive.org/**', route => route.abort());
+        await context.route(url => url.origin !== baseURL, route => route.abort());
         const login = await context.request.post('/account/login', {
             form: { username: 'openlibrary@example.com', password: 'openlibrary' },
             maxRedirects: 0
