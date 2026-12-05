@@ -1,0 +1,69 @@
+name: Record editor reordering
+on:
+  push:
+    branches: [demo/14831-editor-reordering]
+permissions:
+  contents: read
+jobs:
+  recording:
+    strategy:
+      fail-fast: false
+      matrix:
+        build: [before, after]
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    env:
+      COMPOSE_FILE: compose.yaml:compose.override.yaml:compose.header-ci.yaml
+      OL_BASE_URL: http://127.0.0.1:8080
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          submodules: true
+          fetch-depth: 5
+      - name: Use the upstream editor for the before recording
+        if: matrix.build == 'before'
+        run: git restore --source=4475efbadf3c56b8064ffa6107288ec72cc98b33 --staged --worktree -- openlibrary static tests
+      - name: Verify the editor sources
+        env:
+          EDITOR_REVISION: ${{ matrix.build == 'before' && '4475efbadf3c56b8064ffa6107288ec72cc98b33' || 'b93ec5664a66a67f3275bbf61091d2547e7a60c6' }}
+        run: git diff --exit-code "$EDITOR_REVISION" -- openlibrary static tests
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '24'
+      - run: npm ci --no-audit
+      - name: Build current assets
+        run: npx concurrently --group 'make js' 'make css' 'make components'
+      - run: npx playwright install chromium
+      - name: Start Open Library and run Playwright
+        run: |
+          cat > compose.header-ci.yaml <<'COMPOSE'
+          services:
+            web:
+              volumes:
+                - ./static/build:/openlibrary/static/build:ro
+                - ./vendor:/openlibrary/vendor:ro
+            fast_web:
+              volumes:
+                - ./static/build:/openlibrary/static/build:ro
+                - ./vendor:/openlibrary/vendor:ro
+            infobase:
+              volumes:
+                - ./vendor:/openlibrary/vendor:ro
+            covers:
+              volumes:
+                - ./vendor:/openlibrary/vendor:ro
+          COMPOSE
+          docker compose up -d web fast_web infobase db memcached covers mockservices solr
+          curl -fsS --retry 45 --retry-all-errors --retry-delay 2 "$OL_BASE_URL/" > /tmp/ol-home.html
+          grep -q 'id="header-bar"' /tmp/ol-home.html
+          node scripts/record-editor-reordering.cjs "${{ matrix.build }}"
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        if: success()
+        with:
+          name: editor-reordering-${{ matrix.build }}
+          path: recording/${{ matrix.build }}.webm
+          if-no-files-found: error
+      - name: Service logs on failure
+        if: failure()
+        run: docker compose logs --tail 100
