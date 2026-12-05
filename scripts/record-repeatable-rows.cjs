@@ -80,7 +80,6 @@ async function main() {
         await openEditor(page, '/books/OL23269118M?m=edit');
         const editUrl = page.url();
         const authorLink = await page.locator('.editFormBookAuthors a[href^="/authors/"]').first().getAttribute('href');
-        const authorKey = new URL(authorLink, baseURL).pathname.match(/^\/authors\/OL\d+A/)[0];
         const editionTab = page.locator('ol-tabs a[slot="tab"][href="#edition"]');
         const workTab = page.getByRole('tab', { name: 'Work Details' });
         const form = page.locator('#addWork');
@@ -220,7 +219,9 @@ async function main() {
         await expect(savedLink).toHaveCount(0);
         console.log(`${version}: saved and reopened all four rows, then removed and saved them again.`);
 
-        await openEditor(reopened, `${authorKey}/edit`);
+        await openEditor(reopened, authorLink);
+        const authorEditUrl = await reopened.locator('a[data-ol-link-track="CTAClick|Edit"]').first().getAttribute('href');
+        await openEditor(reopened, authorEditUrl);
         const authorForm = reopened.locator('#addAuthor');
         const authorLabel = 'Example author reference';
         const authorUrl = 'https://example.org/author';
