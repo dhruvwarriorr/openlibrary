@@ -25,6 +25,28 @@ async function turnPage(page, number) {
     await expect(pagination).toHaveAttribute('current-page', String(number));
 }
 
+
+async function dropSelection(page, payload, message) {
+    await page.locator('#test-body-mobile').evaluate((target, { payload, message }) => {
+        const ordinary = new DataTransfer();
+        ordinary.setData('text/plain', 'Ordinary drag');
+        const normal = new DragEvent('dragover', { bubbles: true, cancelable: true, dataTransfer: ordinary });
+        if (!target.dispatchEvent(normal)) throw new Error('ILE intercepted an ordinary drag');
+        const transfer = new DataTransfer();
+        transfer.setData('application/x.ile+json', JSON.stringify(payload));
+        const over = new DragEvent('dragover', { bubbles: true, cancelable: true, dataTransfer: transfer });
+        if (target.dispatchEvent(over)) throw new Error('ILE did not accept the drag');
+        const status = document.querySelector('#ile-drag-status .text');
+        if (status.textContent !== message || !target.classList.contains('ile-drag-over')) {
+            throw new Error('Missing ILE drop feedback');
+        }
+        const drop = new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: transfer });
+        if (target.dispatchEvent(drop)) throw new Error('ILE did not handle the drop');
+    }, { payload, message });
+    await expect(page.locator('#ile-drag-status .text')).toHaveText('Completed! 1/1 saved.');
+    await expect(page.locator('#test-body-mobile')).not.toHaveClass(/ile-drag-over/);
+}
+
 async function main() {
     assert(['before', 'after'].includes(build));
     assert.equal(baseURL, 'http://127.0.0.1:8080');
@@ -143,7 +165,9 @@ async function main() {
             await go(checkPage, bookPath);
             const workHandle = checkPage.locator('.work-line a[href^="/works/OL54120W"] .ile-select-handle:visible').first();
             await workHandle.click();
-            await checkPage.locator('#ile-toolbar').getByText('Tag Works', { exact: true }).click();
+            const tagButton = checkPage.locator('#ile-toolbar').getByRole('button', { name: 'Tag Works' });
+            await tagButton.focus();
+            await checkPage.keyboard.press('Enter');
             const form = checkPage.locator('.bulk-tagging-form');
             await expect(form.locator('.selection-container')).toBeVisible();
             const tag = 'Librarian selection regression check';
@@ -155,9 +179,39 @@ async function main() {
             ]);
             assert(posted.ok(), `Tag Works returned ${posted.status()}`);
             const work = await check.request.get('/works/OL54120W.json');
-            assert((await work.json()).subjects.includes(tag));
+            const workData = await work.json();
+            assert(workData.subjects.includes(tag));
+            console.log('Keyboard Tag Works submitted the selected work and persisted the subject.');
+
+            const clearButton = checkPage.locator('#ile-toolbar').getByRole('button', { name: 'Clear Selections' });
+            await clearButton.focus();
+            await checkPage.keyboard.press('Space');
+            await expect(checkPage.locator('#ile-toolbar')).toBeHidden();
+
+            const cell = checkPage.locator('#editions td.book').filter({ has: checkPage.locator('.cover a[href*="/books/OL3421846M"]') });
+            await cell.locator('.published').click();
+            const payload = await cell.evaluate(element => {
+                const dataTransfer = new DataTransfer();
+                element.dispatchEvent(new DragEvent('dragstart', { bubbles: true, dataTransfer }));
+                return JSON.parse(dataTransfer.getData('application/x.ile+json'));
+            });
+            assert.deepEqual(payload.items, ['OL3421846M']);
+            const destination = await check.newPage();
+            await go(destination, '/books/OL23269118M');
+            await dropSelection(destination, payload, 'Move to this work');
+            const moved = await check.request.get('/books/OL3421846M.json');
+            assert.equal((await moved.json()).works[0].key, '/works/OL13101191W');
+            console.log('The edition drop from a second tab persisted the destination work.');
+
+            const sourceAuthor = workData.authors[0].author.key;
+            const authorPath = '/authors/OL22098A';
+            assert.notEqual(sourceAuthor, authorPath);
+            await go(destination, authorPath);
+            await dropSelection(destination, { from: sourceAuthor.split('/').at(-1), items: ['OL54120W'] }, 'Move to this author');
+            const movedWork = await check.request.get('/works/OL54120W.json');
+            assert((await movedWork.json()).authors.some(entry => entry.author.key === authorPath));
+            console.log('The author drop persisted the destination author.');
             await check.close();
-            console.log('Tag Works submitted the selected work and persisted the subject.');
         }
     } finally {
         await browser.close();
