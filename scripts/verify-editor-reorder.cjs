@@ -17,7 +17,7 @@ async function go(page, url) {
 async function choose(page, field, value) {
     await expect(field).toHaveAttribute('role', 'combobox');
     await field.fill(value);
-    await page.getByRole('option', { name: value, exact: true }).click();
+    await page.getByRole('option').filter({ hasText: value }).click();
     await expect(field).toHaveValue(value);
 }
 
