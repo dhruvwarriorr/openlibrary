@@ -21,7 +21,7 @@ function editions(page) {
 
 async function turnPage(page, number) {
     const pagination = page.locator('#editions-pagination ol-pagination');
-    await pagination.getByRole('button', { name: `Go to page ${number}`, exact: true }).click();
+    await pagination.locator('.pagination-item').getByText(String(number), { exact: true }).click();
     await expect(pagination).toHaveAttribute('current-page', String(number));
 }
 
