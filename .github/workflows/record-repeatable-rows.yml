@@ -59,9 +59,11 @@ jobs:
           grep -q 'id="header-bar"' /tmp/ol-home.html
           node scripts/record-repeatable-rows.cjs ${{ matrix.version }}
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        if: ${{ !cancelled() }}
         with:
           name: repeatable-rows-${{ matrix.version }}
           path: recording/${{ matrix.version }}.webm
+          if-no-files-found: error
       - name: Service logs on failure
         if: failure()
         run: docker compose logs --tail 100

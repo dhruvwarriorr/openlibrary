@@ -35,8 +35,8 @@ async function save(page, form, comment) {
         page.waitForResponse(res => res.request().method() === 'POST' && new URL(res.url()).pathname === action),
         form.locator('button[name="_save"]').click()
     ]);
-    assert.equal(response.status(), 303, `Save to ${action} returned ${response.status()}`);
-    await page.waitForLoadState('domcontentloaded');
+    assert(response.ok() || response.status() === 303, `Save to ${action} returned ${response.status()}`);
+    await page.waitForURL(url => url.pathname !== action, { waitUntil: 'domcontentloaded' });
 }
 
 async function addLink(page, label, url) {
