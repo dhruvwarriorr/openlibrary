@@ -26,7 +26,7 @@ jobs:
         run: git restore --source=893137ed04c7eb8b191e474bf6a8d79524c493ce --staged --worktree -- openlibrary static tests
       - name: Verify the editor sources
         env:
-          EDITOR_REVISION: ${{ matrix.build == 'before' && '893137ed04c7eb8b191e474bf6a8d79524c493ce' || '92d01e7667dffe2d3621e1f85467cd0eaa22df91' }}
+          EDITOR_REVISION: ${{ matrix.build == 'before' && '893137ed04c7eb8b191e474bf6a8d79524c493ce' || 'db3d6ca1460dc8658f846d7c6b46c1bf5286ca3d' }}
         run: git diff --exit-code "$EDITOR_REVISION" -- openlibrary static tests
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
